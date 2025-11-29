@@ -34,7 +34,7 @@ Desarrollado con **Google Gemini AI** y **Streamlit**, este proyecto permite a Q
 ## 🛠️ Tecnologías
 
 ### Core
-- **Python 3.8+**: Lenguaje de programación principal
+- **Python 3.11: Lenguaje de programación principal
 - **Streamlit**: Framework para la interfaz web interactiva
 - **Google Generative AI (Gemini)**: Modelo de IA para generación de texto
 
@@ -399,37 +399,9 @@ Este proyecto es ideal para:
 
 ---
 
-## 🤝 Contribuciones
-
-Las contribuciones son bienvenidas. Por favor:
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
----
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT.
-
----
-
 ## 👨‍💻 Autor
 
 **Manuel**  
 Proyecto de portafolio - Bug Report Refiner
 
 ---
-
-## 🙏 Agradecimientos
-
-- Google Gemini AI por proporcionar la tecnología de IA
-- Streamlit por el framework de UI
-- Comunidad de Python por las excelentes bibliotecas
-
----
-
-**¿Preguntas o sugerencias?** Abre un issue en el repositorio.
