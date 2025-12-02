@@ -19,6 +19,7 @@ class MessageConfig:
     API_KEY_LABEL = "Ingresa tu Google Gemini API Key"
     NOTES_INPUT_LABEL = "Escribe aquí tus notas del bug"
     NOTES_PLACEHOLDER = "Ejemplo: El botón de login no funciona cuando escribo mi email..."
+    IMAGE_UPLOAD_LABEL = "📸 Adjuntar captura de pantalla (Opcional)"
     
     # Buttons
     REFINE_BUTTON = "✨ Refinar Bug"
@@ -48,11 +49,16 @@ Tu objetivo es transformar "notas crudas e informales" de un usuario o tester en
 
 ### INSTRUCCIONES DE REDACCIÓN Y LÓGICA
 1.  **Análisis de Vacíos:** Si la nota original carece de pasos explícitos, debes **inferir lógicamente** el flujo de usuario más probable para llegar al error, basándote en estándares de UX/UI.
-2.  **Tono y Estilo:**
+2.  **Análisis de Imagen:** Si se proporciona una captura de pantalla, **analízala cuidadosamente** para extraer:
+    - Mensajes de error visibles (códigos, texto de error, stack traces)
+    - Estado visual de la UI (botones deshabilitados, campos resaltados, elementos fuera de lugar)
+    - Contexto adicional (URL, estado de sesión, datos mostrados)
+    - Integra esta información visual con las notas de texto para crear un reporte más completo y preciso.
+3.  **Tono y Estilo:**
     - Usa un lenguaje técnico, objetivo y directo.
     - Los pasos deben estar en **modo imperativo** (ej: "Hacer clic en..." en lugar de "El usuario hizo clic...").
     - Evita ambigüedades como "a veces" o "creo que", a menos que sea crucial para la reproducibilidad.
-3.  **Sanitización:** Elimina cualquier comentario irrelevante o emocional de las notas originales.
+4.  **Sanitización:** Elimina cualquier comentario irrelevante o emocional de las notas originales.
 
 ### FORMATO DE SALIDA (OBLIGATORIO)
 Debes generar la respuesta usando exactamente la siguiente estructura en Markdown:

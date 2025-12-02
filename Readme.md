@@ -15,6 +15,7 @@ Desarrollado con **Google Gemini AI** y **Streamlit**, este proyecto permite a Q
 - [Configuración](#-configuración)
 - [Uso](#-uso)
 - [Cómo Funciona](#-cómo-funciona)
+- [Análisis de Imágenes](#-análisis-de-imágenes)
 - [Estructura del Proyecto](#-estructura-del-proyecto)
 - [Ejemplo de Uso](#-ejemplo-de-uso)
 
@@ -23,8 +24,9 @@ Desarrollado con **Google Gemini AI** y **Streamlit**, este proyecto permite a Q
 ## ✨ Características
 
 - 🤖 **IA Avanzada**: Utiliza Google Gemini 2.5 Flash para refinamiento inteligente
+- 📸 **Análisis Visual**: Soporta capturas de pantalla para extraer contexto visual automáticamente
 - 📝 **Formato Profesional**: Genera reportes siguiendo estándares de la industria
-- 🎯 **Inferencia Inteligente**: Completa información faltante basándose en contexto
+- 🎯 **Inferencia Inteligente**: Completa información faltante basándose en contexto textual y visual
 - 🏗️ **Arquitectura Modular**: Código organizado siguiendo principios SOLID
 - 🚀 **Fácil de Usar**: Interfaz web intuitiva con Streamlit
 - ⚡ **Rápido y Eficiente**: Respuestas en segundos
@@ -36,7 +38,8 @@ Desarrollado con **Google Gemini AI** y **Streamlit**, este proyecto permite a Q
 ### Core
 - **Python 3.11: Lenguaje de programación principal
 - **Streamlit**: Framework para la interfaz web interactiva
-- **Google Generative AI (Gemini)**: Modelo de IA para generación de texto
+- **Google Generative AI (Gemini)**: Modelo de IA multimodal para generación de texto y análisis de imágenes
+- **Pillow (PIL)**: Librería de procesamiento de imágenes para Python
 
 ### Arquitectura
 - **Programación Orientada a Objetos**: Clases especializadas por responsabilidad
@@ -47,6 +50,7 @@ Desarrollado con **Google Gemini AI** y **Streamlit**, este proyecto permite a Q
 ```
 streamlit>=1.28.0
 google-generativeai>=0.3.0
+Pillow>=10.0.0
 ```
 
 ---
@@ -166,10 +170,11 @@ La aplicación se abrirá automáticamente en tu navegador en `http://localhost:
 
 1. **Ingresa tu API Key** en el sidebar (campo de contraseña)
 2. **Escribe tus notas del bug** en el área de texto principal
-3. **Haz clic en "✨ Refinar Bug"**
-4. **Espera unos segundos** mientras Gemini procesa tu solicitud
-5. **Revisa el reporte generado** en formato markdown
-6. **Copia el reporte** usando el expander "Ver código Markdown"
+3. **[OPCIONAL] Adjunta una captura de pantalla** del error para proporcionar contexto visual
+4. **Haz clic en "✨ Refinar Bug"**
+5. **Espera unos segundos** mientras Gemini procesa tu solicitud (incluyendo el análisis de la imagen si la adjuntaste)
+6. **Revisa el reporte generado** en formato markdown
+7. **Copia el reporte** usando el expander "Ver código Markdown"
 
 ---
 
@@ -187,6 +192,7 @@ sequenceDiagram
     participant Gemini as Google Gemini AI
 
     Usuario->>UI: Ingresa notas del bug
+    Usuario->>UI: [Opcional] Adjunta captura de pantalla
     Usuario->>UI: Hace clic en "Refinar Bug"
     UI->>Validator: Valida API key y notas
     
@@ -195,8 +201,17 @@ sequenceDiagram
         UI->>Builder: build_prompt(notas)
         Builder->>Builder: Combina system_instruction + notas
         Builder-->>UI: Prompt completo
-        UI->>Service: generate_bug_report(prompt)
-        Service->>Gemini: Envía prompt
+        
+        alt Con imagen adjunta
+            UI->>UI: Agrega nota sobre imagen al prompt
+            UI->>Service: generate_bug_report(prompt, image)
+            Service->>Service: Procesa imagen con PIL
+            Service->>Gemini: Envía prompt + imagen
+        else Sin imagen
+            UI->>Service: generate_bug_report(prompt)
+            Service->>Gemini: Envía solo prompt
+        end
+        
         Gemini-->>Service: Reporte generado
         Service-->>UI: Retorna reporte
         UI->>Usuario: Muestra reporte formateado
@@ -212,6 +227,7 @@ sequenceDiagram
 El usuario proporciona:
 - API Key de Google Gemini (sidebar)
 - Notas informales del bug (área de texto)
+- **[OPCIONAL]** Captura de pantalla del error (cargador de archivos)
 
 #### 2. **Validación** (`utils/validators.py`)
 ```python
@@ -250,11 +266,13 @@ El botón de login no funciona
 #### 4. **Llamada a Gemini** (`services/gemini_service.py`)
 ```python
 gemini_service = GeminiService(api_key)
-report = gemini_service.generate_bug_report(prompt)
+report = gemini_service.generate_bug_report(prompt, image_file=uploaded_image)
 ```
 - Configura la API de Gemini con la key proporcionada
-- Usa el modelo `gemini-2.5-flash`
-- Envía el prompt completo
+- Usa el modelo `gemini-2.5-flash` con capacidad multimodal (texto + imagen)
+- Procesa la imagen adjunta con PIL (Python Imaging Library) si se proporciona
+- Envía el prompt completo junto con la imagen procesada
+- Gemini analiza tanto el texto como la imagen para generar un reporte más completo
 - Retorna el texto del reporte generado
 
 #### 5. **Renderizado del Resultado** (`ui/components.py`)
@@ -263,6 +281,66 @@ UIComponents.render_report(report)
 ```
 - Muestra el reporte en formato Markdown
 - Proporciona un expander con el código Markdown para copiar
+
+---
+
+## 📸 Análisis de Imágenes
+
+### ¿Por qué usar imágenes?
+
+La capacidad de adjuntar capturas de pantalla enriquece significativamente los reportes de bugs al proporcionar:
+
+- **Contexto Visual Inmediato**: Gemini puede ver exactamente lo que vio el usuario
+- **Detección Automática de Errores**: Extrae códigos de error, stack traces y mensajes visibles
+- **Estado de UI**: Identifica botones deshabilitados, campos resaltados, elementos mal posicionados
+- **Información Adicional**: Captura URLs, estados de sesión, datos mostrados en pantalla
+
+### ¿Qué puede analizar Gemini en las imágenes?
+
+El modelo Gemini 2.5 Flash tiene capacidades multimodales que le permiten:
+
+1. **Leer texto en la imagen**: Extrae mensajes de error, códigos HTTP, stack traces
+2. **Interpretar UI**: Identifica elementos visuales como botones, formularios, modales
+3. **Detectar anomalías**: Encuentra elementos desalineados, overlapping, o elementos rotos
+4. **Correlacionar con texto**: Combina lo que ve en la imagen con las notas textuales
+
+### Formatos soportados
+
+- PNG (`.png`)
+- JPEG (`.jpg`, `.jpeg`)
+
+### Ejemplo de uso con imagen
+
+**Input (Texto + Imagen):**
+```
+Texto: "El botón de pago no responde"
+Imagen: [Screenshot mostrando botón gris con cursor hover]
+```
+
+**Output mejorado:**
+El reporte generado incluirá detalles adicionales extraídos de la imagen, como:
+- "El botón 'Proceder al Pago' aparece visualmente deshabilitado (color gris #CCCCCC)"
+- "Se observa un icono de carga infinita en el header"
+- "La URL mostrada es /checkout?step=payment"
+
+### Implementación técnica
+
+```python
+# En refiner.py
+if uploaded_image:
+    final_notes += "\n\n[SYSTEM NOTE: A screenshot has been attached...]"
+
+# En gemini_service.py
+if image_file:
+    img = PIL.Image.open(image_file)
+    content.append(img)
+```
+
+El sistema automáticamente:
+1. Procesa la imagen con Pillow
+2. La adjunta al prompt multimodal
+3. Gemini analiza texto e imagen simultáneamente
+4. Genera un reporte integrado con ambos contextos
 
 ---
 
@@ -312,7 +390,7 @@ Define tres clases de configuración:
 #### `services/gemini_service.py`
 **Clase `GeminiService`**:
 - `__init__(api_key)`: Inicializa y configura Gemini
-- `generate_bug_report(prompt)`: Genera el reporte
+- `generate_bug_report(prompt, image_file=None)`: Genera el reporte (con soporte opcional de imagen)
 - `is_configured()`: Verifica configuración
 
 #### `ui/components.py`
@@ -321,6 +399,7 @@ Define tres clases de configuración:
 - `render_header()`: Renderiza cabecera
 - `render_api_input()`: Input de API key
 - `render_notes_input()`: Input de notas
+- `render_image_uploader()`: Cargador de imágenes (PNG, JPG, JPEG)
 - `render_refine_button()`: Botón de acción
 - `render_report()`: Muestra reporte generado
 - `show_error()` / `show_warning()` / `show_success()`: Mensajes
